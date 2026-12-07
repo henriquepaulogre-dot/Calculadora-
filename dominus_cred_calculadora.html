@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>Dominus Cred — Calculadora</title>
+<style>
+:root{color-scheme:dark;--bg:#101010;--panel:#1c1c1c;--gold:#d4af70;--muted:#b9b9b9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:520px;margin:auto;padding:18px}
+header{background:#171717;border:1px solid #38322a;border-radius:18px;padding:20px;margin:8px 0 18px}
+.logo{font-weight:900;font-size:27px;letter-spacing:2px;color:var(--gold)}header p{margin:5px 0 0;color:#ddd}
+.card{background:var(--panel);border:1px solid #333;border-radius:16px;padding:17px;margin:13px 0}
+label{display:block;color:#ddd;font-size:14px;margin:13px 0 6px}
+input,select{width:100%;padding:13px;border-radius:10px;border:1px solid #555;background:#101010;color:white;font-size:17px}
+button{border:0;border-radius:11px;padding:13px 16px;font-size:15px;font-weight:700;cursor:pointer}
+.primary{background:var(--gold);color:#17120a;width:100%;margin-top:16px}
+.secondary{background:#333;color:white;width:100%;margin-top:9px}
+.result{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{background:#111;border-radius:12px;padding:12px}
+.metric small{display:block;color:var(--muted);font-size:12px}
+.metric strong{display:block;font-size:19px;margin-top:5px;overflow-wrap:anywhere}
+.big{grid-column:1/-1;border:1px solid #665333}
+.big strong{font-size:29px;color:var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}
+th,td{text-align:left;padding:9px 5px;border-bottom:1px solid #393939}
+th{color:var(--gold)}.note{color:#aaa;font-size:12px;line-height:1.45}
+footer{text-align:center;color:#888;font-size:12px;padding:18px}
+@media print{body{background:white;color:black}.card,header{border:1px solid #aaa;background:white;color:black}input,button{display:none}.metric{background:#eee;color:black}.note{color:#444}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="logo">DOMINUS CRED</div><p>Calculadora de empréstimos</p></header>
+<section class="card">
+<h2>Nova simulação</h2>
+<label for="principal">Valor do empréstimo (R$)</label>
+<input id="principal" type="number" min="0" step="0.01" value="1000">
+<label for="rate">Juros simples ao mês (%)</label>
+<input id="rate" type="number" min="0" step="0.01" value="5">
+<label for="months">Quantidade de parcelas (meses)</label>
+<input id="months" type="number" min="1" max="120" step="1" value="3">
+<label for="first">Data da primeira parcela</label>
+<input id="first" type="date">
+<button class="primary" id="calc">CALCULAR EMPRÉSTIMO</button>
+</section>
+<section class="card" aria-live="polite">
+<h2>Resultado</h2>
+<div class="result">
+<div class="metric"><small>Valor emprestado</small><strong id="outPrincipal">R$ 0,00</strong></div>
+<div class="metric"><small>Total de juros</small><strong id="outInterest">R$ 0,00</strong></div>
+<div class="metric"><small>Total a receber</small><strong id="outTotal">R$ 0,00</strong></div>
+<div class="metric"><small>Quantidade de parcelas</small><strong id="outCount">0</strong></div>
+<div class="metric big"><small>Valor de cada parcela</small><strong id="outInstallment">R$ 0,00</strong></div>
+</div>
+<h3>Calendário de vencimentos</h3>
+<div id="schedule" class="note">Preencha os dados e toque em calcular.</div>
+<button class="secondary" id="share">COMPARTILHAR SIMULAÇÃO</button>
+<button class="secondary" onclick="window.print()">IMPRIMIR / SALVAR PDF</button>
+<p class="note">Simulação ilustrativa: juros simples calculados sobre o valor inicial durante todo o prazo, dividindo o total em parcelas iguais. Não inclui impostos, tarifas, seguros ou outros encargos. Antes de usar comercialmente, valide taxas, contratos e regras aplicáveis.</p>
+</section>
+<footer>DOMINUS CRED · Atitude de quem conquista.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const money=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+let summary='';
+function addMonths(date,n){const d=new Date(date+'T12:00:00');const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d}
+function fmtDate(d){return d.toLocaleDateString('pt-BR')}
+function calculate(){
+ const p=Number($('principal').value),r=Number($('rate').value),m=Number($('months').value);
+ if(!Number.isFinite(p)||p<=0||!Number.isFinite(r)||r<0||!Number.isInteger(m)||m<1||m>120){alert('Informe um valor válido, juros não negativos e de 1 a 120 parcelas.');return}
+ const interest=p*(r/100)*m,total=p+interest,installment=total/m;
+ $('outPrincipal').textContent=money(p);$('outInterest').textContent=money(interest);$('outTotal').textContent=money(total);$('outCount').textContent=String(m);$('outInstallment').textContent=money(installment);
+ const start=$('first').value || new Date().toISOString().slice(0,10);
+ const rows=Array.from({length:m},(_,i)=>{const d=addMonths(start,i);return `<tr><td>${i+1}</td><td>${fmtDate(d)}</td><td>${money(installment)}</td></tr>`}).join('');
+ $('schedule').innerHTML=`<table><thead><tr><th>Parcela</th><th>Vencimento</th><th>Valor</th></tr></thead><tbody>${rows}</tbody></table>`;
+ summary=`DOMINUS CRED — Simulação\nValor emprestado: ${money(p)}\nJuros simples ao mês: ${r}%\nPrazo: ${m} meses\nJuros totais: ${money(interest)}\nTotal a receber: ${money(total)}\n${m} parcelas de ${money(installment)}\n\nSimulação ilustrativa; condições sujeitas à validação.`;
+}
+$('calc').addEventListener('click',calculate);
+$('share').addEventListener('click',async()=>{if(!summary)calculate();if(!summary)return;try{if(navigator.share)await navigator.share({title:'Simulação Dominus Cred',text:summary});else{await navigator.clipboard.writeText(summary);alert('Resumo copiado. Você pode colar no WhatsApp.')}}catch(e){}});
+const today=new Date();$('first').value=new Date(today.getFullYear(),today.getMonth()+1,1).toISOString().slice(0,10);calculate();
+</script>
+</body></html>
